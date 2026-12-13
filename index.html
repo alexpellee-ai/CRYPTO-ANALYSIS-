@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Altcoin Terminal">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Altcoin Season Terminal</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#121c30;--panel2:#17243b;--line:#293957;--muted:#9baac3;--text:#edf3ff;--green:#39d69b;--red:#ff6b7a;--blue:#79a9ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:1000px;margin:auto;padding:18px 15px 40px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:4px 0 20px}.brand{font-size:12px;letter-spacing:.18em;color:var(--muted);font-weight:700}.title{font-size:25px;font-weight:800;letter-spacing:-.05em;margin-top:5px}.sub{font-size:12px;color:var(--muted);margin-top:5px}
+button,input{font:inherit}button{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:11px 14px;border-radius:12px;font-weight:650}button.primary{background:#dce8ff;color:#10192a;border:0}.button-small{padding:8px 10px;font-size:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px;margin:12px 0}.settings{display:grid;grid-template-columns:1fr;gap:9px}.settings input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0d1628;color:var(--text)}
+.label{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.1em;text-transform:uppercase}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.metric{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 10px;min-width:0}.metric .value{font-size:25px;font-weight:800;letter-spacing:-.04em;margin:8px 0 5px}.metric .desc{font-size:11px;color:var(--muted);line-height:1.4}.status{font-size:12px;color:var(--muted);margin:12px 2px}.pill{display:inline-block;border-radius:100px;padding:5px 8px;background:#1b2b43;color:#b9c9e4;font-size:11px;font-weight:700}.green{color:var(--green)}.red{color:var(--red)}
+.tabs{display:flex;gap:7px;overflow:auto;margin:18px 0 12px;padding-bottom:3px}.tabs button{white-space:nowrap;font-size:12px;padding:9px 12px}.tabs button.active{background:#dce8ff;color:#10192a;border-color:#dce8ff}
+.view{display:none}.view.active{display:block}.row{display:flex;justify-content:space-between;gap:12px;align-items:center}.section-title{font-size:16px;font-weight:750;margin:4px 0 12px}.barrow{display:grid;grid-template-columns:58px 1fr 40px;gap:10px;align-items:center;margin:14px 0;font-size:12px}.bar{height:9px;background:#263653;border-radius:20px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--blue);border-radius:20px}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}th,td{text-align:right;padding:11px 8px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.06em}.coin{font-weight:750}.muted{color:var(--muted)}.notice{font-size:12px;color:var(--muted);line-height:1.5}.alert{border-left:3px solid var(--blue);padding:9px 11px;background:#15233a;border-radius:8px;font-size:12px;margin:8px 0}.hidden{display:none!important}canvas{width:100%;height:180px}.foot{font-size:11px;color:var(--muted);line-height:1.5;margin-top:18px}
+@media(min-width:650px){main{padding:28px}.settings{grid-template-columns:1fr 1fr}.metric .value{font-size:31px}}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div><div class="brand">CRYPTO MARKET INTELLIGENCE</div><div class="title">Altcoin Terminal <span class="pill">BETA</span></div><div class="sub">Market breadth · Relative strength · Rotation</div></div>
+    <button id="refresh" class="button-small">↻ Actualiser</button>
+  </header>
+
+  <section class="panel" id="setup">
+    <div class="row"><div><div class="section-title">Connexion CoinGecko</div><div class="notice">Ta clé Demo reste dans la session de ce navigateur. Elle n'est pas envoyée à un serveur tiers par cette application.</div></div></div>
+    <div class="settings" style="margin-top:12px">
+      <div><div class="label">Clé API Demo</div><input id="apiKey" type="password" placeholder="Colle ta clé CoinGecko"></div>
+      <div><div class="label">Volume minimum 24 h (USD)</div><input id="minVolume" type="number" value="5000000" step="1000000"></div>
+    </div>
+    <div class="row" style="margin-top:12px"><span class="notice">Univers : top 100 altcoins · Actualisation horaire</span><button class="primary" id="start">Lancer l'analyse</button></div>
+  </section>
+
+  <div id="status" class="status">En attente de ta clé API.</div>
+  <section class="metrics">
+    <div class="metric"><div class="label">30 jours</div><div class="value" id="idx30">—</div><div class="desc" id="state30">Indice Altcoin</div></div>
+    <div class="metric"><div class="label">90 jours</div><div class="value" id="idx90">—</div><div class="desc" id="state90">Indice Altcoin</div></div>
+    <div class="metric"><div class="label">180 jours</div><div class="value" id="idx180">—</div><div class="desc" id="state180">Indice Altcoin</div></div>
+  </section>
+
+  <nav class="tabs">
+    <button class="active" data-tab="overview">Marché</button><button data-tab="watch">Watchlist</button><button data-tab="ranking">Classement</button><button data-tab="history">Historique</button>
+  </nav>
+
+  <section class="view active" id="overview">
+    <div class="panel"><div class="section-title">Largeur du marché</div><div id="breadth"></div><div class="notice" id="medians">Médiane relative au BTC : —</div></div>
+    <div class="metrics" style="grid-template-columns:1fr 1fr">
+      <div class="metric"><div class="label">BTC dominance</div><div class="value" id="btcDom">—</div></div>
+      <div class="metric"><div class="label">ETH dominance</div><div class="value" id="ethDom">—</div></div>
+      <div class="metric"><div class="label">TOTAL3 proxy</div><div class="value" id="total3">—</div></div>
+      <div class="metric"><div class="label">Volume altcoins</div><div class="value" id="volChange">—</div><div class="desc" id="volBreadth">30 jours vs 30 jours précédents</div></div>
+    </div>
+    <div class="panel"><div class="section-title">Lecture du marché</div><div id="marketRead" class="notice">Lance une analyse pour afficher la lecture.</div></div>
+  </section>
+
+  <section class="view" id="watch">
+    <div class="panel"><div class="section-title">Watchlist stratégique</div><div class="notice">ATH · DUSK · QNT · PEAQ · XLM · TAO · RENDER · ICP · XMR</div><div class="tablewrap" id="watchTable"></div></div>
+  </section>
+  <section class="view" id="ranking">
+    <div class="panel"><div class="row"><div class="section-title">Surperformance face au BTC</div><select id="period" style="background:#0d1628;color:white;border:1px solid var(--line);border-radius:8px;padding:8px"><option value="30">30 jours</option><option value="90">90 jours</option><option value="180">180 jours</option></select></div><div class="tablewrap" id="rankTable"></div></div>
+  </section>
+  <section class="view" id="history">
+    <div class="panel"><div class="section-title">Historique local</div><canvas id="historyChart" width="800" height="260"></canvas><div class="notice">Les snapshots sont conservés dans le stockage local de Safari sur cet appareil.</div><div id="historyList"></div></div>
+    <div class="panel"><div class="section-title">Seuils de marché</div><div class="alert">≤ 25 : zone de surperformance Bitcoin</div><div class="alert">50 : équilibre relatif</div><div class="alert">≥ 75 : zone Altcoin Season (médiane relative positive requise)</div><div class="notice">Les seuils sont indicatifs, pas des signaux garantis.</div></div>
+  </section>
+
+  <div class="foot">Méthodologie personnalisée, non équivalente à l'indice officiel BlockchainCenter. TOTAL3 proxy calculé à partir de la capitalisation globale et des dominances BTC/ETH CoinGecko. Les données sont fournies par CoinGecko et peuvent être limitées par les quotas de l'API Demo. Les mises à jour automatiques ont lieu lorsque cette page reste ouverte.</div>
+</main>
+<script>
+const API='https://api.coingecko.com/api/v3';
+const periods=[30,90,180];
+const watchIds={ATH:'aethir',DUSK:'dusk-network',QNT:'quant-network',PEAQ:'peaq',XLM:'stellar',TAO:'bittensor',RENDER:'render-token',ICP:'internet-computer',XMR:'monero'};
+let key='', rows=[], btc={}, lastRun=0, hourly=null;
+const $=id=>document.getElementById(id);
+function status(t){$('status').textContent=t}
+function pct(v){return v==null||!Number.isFinite(v)?'—':(v>=0?'+':'')+(v*100).toFixed(1)+'%'}
+function money(v){if(v==null)return '—';return '$'+Number(v).toLocaleString('en-US',{maximumFractionDigits: v<1?6:0})}
+function median(a){if(!a.length)return null;let s=[...a].sort((x,y)=>x-y),m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2}
+async function api(path,params={}){let u=new URL(API+path);Object.entries(params).forEach(([k,v])=>u.searchParams.set(k,v));let r=await fetch(u,{headers:{'x-cg-demo-api-key':key}});if(r.status===429)throw Error('Quota CoinGecko atteinte (429). Attends quelques minutes.');if(!r.ok)throw Error('CoinGecko '+r.status+' : '+(await r.text()).slice(0,160));return r.json()}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function history(id){let h=await api('/coins/'+id+'/market_chart',{vs_currency:'usd',days:181,interval:'daily'});let p=h.prices||[],v=h.total_volumes||[],out={volRecent:null,volPrior:null};if(v.length>=60){out.volRecent=v.slice(-30).reduce((a,x)=>a+x[1],0)/30;out.volPrior=v.slice(-60,-30).reduce((a,x)=>a+x[1],0)/30}for(let d of periods){if(!p.length){out[d]=null;continue}let last=p[p.length-1],target=last[0]-d*86400000,old=p.reduce((a,x)=>Math.abs(x[0]-target)<Math.abs(a[0]-target)?x:a,p[0]);out[d]=Math.abs(old[0]-target)<=2*86400000&&old[1]>0?last[1]/old[1]-1:null}return out}
+async function limitedMap(items,limit,fn){let out=new Array(items.length),next=0;async function worker(){while(next<items.length){let i=next++;out[i]=await fn(items[i],i);await wait(1300)}}await Promise.all(Array.from({length:limit},worker));return out}
+async function analyse(){
+ key=$('apiKey').value.trim();if(!key){status('Ajoute ta clé CoinGecko Demo.');return}
+ sessionStorage.setItem('cg_demo_key',key);$('start').disabled=true;$('refresh').disabled=true;
+ try{
+  status('Récupération du marché CoinGecko…');
+  const [market,global,btcHist]=await Promise.all([api('/coins/markets',{vs_currency:'usd',order:'market_cap_desc',per_page:250,page:1}),api('/global'),history('bitcoin')]);
+  btc=btcHist;
+  const min=Number($('minVolume').value)||0;
+  let candidates=market.filter(c=>c.id!=='bitcoin'&&!/wrapped|staked|bridged/i.test(c.name)&&Number(c.total_volume||0)>=min).slice(0,100);
+  // Category exclusions are supplemented by name screening; category endpoints may be restricted by API plan.
+  status('Calcul des performances de '+candidates.length+' altcoins… (cela peut prendre quelques minutes)');
+  rows=await limitedMap(candidates,3,async(c,i)=>{status('Analyse '+(i+1)+'/'+candidates.length+' · '+c.symbol.toUpperCase());let h=await history(c.id);return {...c,perf:h}});
+  render(global);lastRun=Date.now();saveSnapshot();status('Dernière analyse : '+new Date(lastRun).toLocaleString()+' · '+rows.length+' altcoins.');
+ }catch(e){status('Erreur : '+e.message)}
+ finally{$('start').disabled=false;$('refresh').disabled=false}
+}
+function relFor(d){return rows.filter(r=>r.perf[d]!=null&&btc[d]!=null).map(r=>({r,v:(1+r.perf[d])/(1+btc[d])-1}))}
+function state(i,m){if(i==null)return 'Données insuffisantes';if(i>=75&&m!=null&&m>0)return 'Altcoin Season';if(i<=25)return 'Bitcoin Season';return 'Neutre'}
+function render(global){
+ let inds={},meds={};
+ for(let d of periods){let a=relFor(d);inds[d]=a.length?100*a.filter(x=>x.v>0).length/a.length:null;meds[d]=median(a.map(x=>x.v));$('idx'+d).textContent=inds[d]==null?'—':Math.round(inds[d])+'/100';$('state'+d).textContent=state(inds[d],meds[d])+' · médiane '+pct(meds[d])}
+ $('breadth').innerHTML=periods.map(d=>`<div class="barrow"><b>${d} j</b><div class="bar"><i style="width:${inds[d]||0}%"></i></div><b>${inds[d]==null?'—':Math.round(inds[d])}</b></div>`).join('');
+ $('medians').textContent='Médiane relative au BTC : '+periods.map(d=>d+' j '+pct(meds[d])).join(' · ');
+ let g=global.data||{},dom=g.market_cap_percentage||{},total=g.total_market_cap?.usd,proxy=total?total*(1-((dom.btc||0)+(dom.eth||0))/100):null;
+ $('btcDom').textContent=dom.btc==null?'—':dom.btc.toFixed(1)+'%';$('ethDom').textContent=dom.eth==null?'—':dom.eth.toFixed(1)+'%';$('total3').textContent=proxy?'$'+(proxy/1e12).toFixed(2)+'T':'—';
+ let vol=rows.filter(r=>r.perf.volRecent!=null&&r.perf.volPrior>0),recent=vol.reduce((a,r)=>a+r.perf.volRecent,0),prior=vol.reduce((a,r)=>a+r.perf.volPrior,0),up=vol.filter(r=>r.perf.volRecent>r.perf.volPrior).length;
+ $('volChange').textContent=prior?pct(recent/prior-1):'—';$('volBreadth').textContent=vol.length?Math.round(100*up/vol.length)+'% des tokens en hausse':'Volume insuffisant';
+ $('marketRead').textContent='30 j : '+state(inds[30],meds[30])+'. 90 j : '+state(inds[90],meds[90])+'. 180 j : '+state(inds[180],meds[180])+'. Une lecture robuste gagne à être confirmée sur plusieurs horizons.';
+ renderRanking();renderWatch();
+}
+function renderRanking(){let d=Number($('period').value),a=relFor(d).sort((x,y)=>y.v-x.v);$('rankTable').innerHTML='<table><thead><tr><th>Actif</th><th>Prix</th><th>Perf</th><th>vs BTC</th></tr></thead><tbody>'+a.map(x=>`<tr><td><span class="coin">${x.r.symbol.toUpperCase()}</span><br><span class="muted">${x.r.name}</span></td><td>${money(x.r.current_price)}</td><td>${pct(x.r.perf[d])}</td><td class="${x.v>=0?'green':'red'}">${pct(x.v)}</td></tr>`).join('')+'</tbody></table>'}
+async function renderWatch(){let ids=Object.values(watchIds).join(',');try{let m=await api('/coins/markets',{vs_currency:'usd',ids,order:'market_cap_desc',per_page:100,page:1});let data=await limitedMap(m,2,async c=>({c,p:await history(c.id)}));$('watchTable').innerHTML='<table><thead><tr><th>Actif</th><th>Prix</th><th>30 j</th><th>90 j</th></tr></thead><tbody>'+data.map(x=>`<tr><td><span class="coin">${x.c.symbol.toUpperCase()}</span><br><span class="muted">${x.c.name}</span></td><td>${money(x.c.current_price)}</td><td class="${(x.p[30]||0)>=0?'green':'red'}">${pct(x.p[30])}</td><td class="${(x.p[90]||0)>=0?'green':'red'}">${pct(x.p[90])}</td></tr>`).join('')+'</tbody></table>'}catch(e){$('watchTable').textContent='Watchlist non disponible : '+e.message}}
+function saveSnapshot(){let snap={at:new Date().toISOString(),indices:periods.map(d=>{let a=relFor(d);return a.length?100*a.filter(x=>x.v>0).length/a.length:null})};let hist=JSON.parse(localStorage.getItem('altcoin_terminal_history')||'[]');hist.push(snap);localStorage.setItem('altcoin_terminal_history',JSON.stringify(hist.slice(-180)));drawHistory()}
+function drawHistory(){let h=JSON.parse(localStorage.getItem('altcoin_terminal_history')||'[]'),c=$('historyChart'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.strokeStyle='#344767';ctx.lineWidth=1;for(let y of [0,25,50,75,100]){let yy=c.height-y/100*c.height;ctx.beginPath();ctx.moveTo(35,yy);ctx.lineTo(c.width-10,yy);ctx.stroke();ctx.fillStyle='#9baac3';ctx.font='12px sans-serif';ctx.fillText(y,5,yy+4)}let colors=['#79a9ff','#39d69b','#ffbd69'];for(let j=0;j<3;j++){ctx.strokeStyle=colors[j];ctx.lineWidth=3;ctx.beginPath();let pts=h.map((x,i)=>({x:35+(h.length<=1?0:i/(h.length-1)*(c.width-50)),y:c.height-((x.indices[j]??0)/100*c.height)})).filter((p,i)=>h[i].indices[j]!=null);pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke()}$('historyList').textContent=h.length+' relevé(s) enregistré(s) sur cet appareil.'}
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(''+b.dataset.tab).classList.add('active')}));
+$('start').addEventListener('click',analyse);$('refresh').addEventListener('click',analyse);$('period').addEventListener('change',renderRanking);
+$('apiKey').value=sessionStorage.getItem('cg_demo_key')||'';drawHistory();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+// The hourly refresh runs only while this page remains open and visible.
+hourly=setInterval(()=>{if(document.visibilityState==='visible'&&key&&Date.now()-lastRun>=3600000)analyse()},60000);
+</script>
+</body></html>
